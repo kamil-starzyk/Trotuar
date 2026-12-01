@@ -1,0 +1,58 @@
+Issues found in data/init/demo.json and the game code
+=====================================================
+(checked 2026-12-01; the game still loads demo.json without errors)
+
+
+BUGS IN THE DATA (demo.json)
+----------------------------
+
+1. Kowal Ben's schedule never runs
+   His schedule uses the times "7:00" and "8:00". The game builds the current time
+   with get_hour_minute() as f"{h:02d}:{m:02d}", i.e. "07:00", so those entries never match.
+   Fix: rename the keys to "07:00" and "08:00".
+
+2. Items in equipment slots without attr.body_part
+   Taking any of these off (unequip) raises a KeyError:
+   - Kowal Ben        - "Czepiec"         (slot head)
+   - Kowal Ben        - "Fartuch kowala"  (slot body)
+   - Karczmarz Jakub  - "Biała koszula"   (slot body)
+   - Kapitan Rodgier  - "Hełm"            (slot head)
+   Fix: add "body_part" to the item's "attr", matching the slot ("head" / "body").
+
+3. Area "Torenberg" is not defined
+   These characters have area "Torenberg", but the location's "areas" has no such area:
+   - Kowal Ben
+   - Karczmarz Jakub
+   - Zielarka Chloe
+   - Kapitan Rodgier
+   - Spławiacz Jacek
+   Fix: add a "Torenberg" area to the location, or change the characters' area to an
+   existing one.
+
+
+THINGS TO CHECK (may be intentional)
+------------------------------------
+
+4. "Podpłomyk" has 2 different definitions
+   Copies of this item differ (e.g. description or price, not only amount).
+   Compare the variants in the editor (Przedmioty -> Podpłomyk); it can unify them.
+
+5. One-way exits
+   - "Polanka" (1,0,1): exit "w" has no "e" leading back.
+   - "Wejście do kanałów" (4,1,0): exit "u" has no "d" leading back.
+   OK if intended (e.g. a drop you can't climb back up); otherwise add the return exit.
+
+
+BUG IN THE GAME CODE
+--------------------
+
+6. npc.py:278-283  Npc.to_dict() keeps only the last day of the schedule
+   "schedule = {}" is inside the loop over days, so it is reset every iteration and
+   a saved game keeps only the last day of each NPC's schedule.
+   Fix:
+       schedule = {}
+       for day, activities in self.schedule.items():
+         schedule[day] = {time: activity.to_dict() for time, activity in activities.items()}
+
+
+The editor (py editor/server.py -> "Problemy") re-checks all of this live.
